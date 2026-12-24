@@ -76,24 +76,25 @@ RF01, RF04, RF05 e RF06 valem para funcionário e administrador. Os demais são 
 
 ```mermaid
 stateDiagram-v2
-    [*] --> RECEBIDO: cliente confirma
-    RECEBIDO --> EM_PREPARACAO: iniciar preparo
-    EM_PREPARACAO --> PRONTO: pedido pronto
-    PRONTO --> ENTREGUE: cliente retirou
-    RECEBIDO --> CANCELADO: cancelar (proposta)
-    EM_PREPARACAO --> CANCELADO: cancelar (proposta)
-    ENTREGUE --> [*]
-    CANCELADO --> [*]
+    [*] --> RECEIVED: cliente confirma
+    RECEIVED --> PREPARING: iniciar preparo
+    PREPARING --> READY: pedido pronto
+    READY --> DELIVERED: cliente retirou
+    RECEIVED --> CANCELED: cancelar (proposta)
+    PREPARING --> CANCELED: cancelar (proposta)
+    DELIVERED --> [*]
+    CANCELED --> [*]
 ```
 
-| Mudança | O que o cliente vê |
-|---|---|
-| RECEBIDO | Número do pedido e status |
-| EM_PREPARACAO | Status atualizado |
-| PRONTO | **Alerta com som e mensagem de retirada** |
-| ENTREGUE | Confirmação discreta na tela, sem som |
+| Status no código | Texto na tela | O que o cliente vê |
+|---|---|---|
+| `RECEIVED` | Pedido recebido | Número do pedido e status |
+| `PREPARING` | Em preparação | Status atualizado |
+| `READY` | Pronto para retirada | **Alerta com som e mensagem de retirada** |
+| `DELIVERED` | Entregue | Confirmação discreta na tela, sem som |
+| `CANCELED` | Cancelado | Aviso com o motivo |
 
-O pedido original cita notificação tanto em "entregue" quanto em "pronto". Aqui o alerta principal fica em **PRONTO**, quando o cliente ainda precisa agir.
+O pedido original cita notificação tanto em "entregue" quanto em "pronto". Aqui o alerta principal fica em **Pronto**, quando o cliente ainda precisa agir.
 
 ## 6. Regras de negócio
 
@@ -107,7 +108,7 @@ O pedido original cita notificação tanto em "entregue" quanto em "pronto". Aqu
 | RN06 | O número exibido (#001) recomeça a cada dia, no fuso da cafeteria **[proposta]**. |
 | RN07 | O link de acompanhamento usa um código aleatório, nunca o número do pedido. Assim, ninguém vê o pedido de outra pessoa trocando o número. |
 | RN08 | Cafés são desativados, não excluídos, para preservar o histórico. |
-| RN09 | Vendas são contadas só com pedidos ENTREGUES. |
+| RN09 | Vendas são contadas só com pedidos entregues. |
 | RN10 | Reenviar a mesma confirmação (clique duplo ou falha de rede) não cria outro pedido. |
 | RN11 | O pagamento é feito no balcão, na retirada **[proposta]**. |
 | RN12 | Pessoas da equipe são desativadas, não excluídas, para preservar quem alterou cada pedido. |
@@ -136,68 +137,78 @@ O pedido original cita notificação tanto em "entregue" quanto em "pronto". Aqu
 
 ```mermaid
 erDiagram
-    CAFE ||--o{ ITEM_PEDIDO : "aparece em"
-    PEDIDO ||--|{ ITEM_PEDIDO : contem
-    PEDIDO ||--|{ HISTORICO_STATUS : registra
-    USUARIO |o--o{ HISTORICO_STATUS : altera
+    COFFEES ||--o{ ORDER_ITEMS : "aparece em"
+    ORDERS ||--|{ ORDER_ITEMS : contem
+    ORDERS ||--|{ ORDER_STATUS_HISTORY : registra
+    USERS |o--o{ ORDER_STATUS_HISTORY : altera
 
-    USUARIO {
-        bigint id PK
-        varchar nome
+    USERS {
+        uuid id PK
+        varchar name
         varchar email UK
-        varchar senha_hash
-        varchar perfil "FUNCIONARIO ou ADMINISTRADOR"
-        boolean ativo
-        timestamptz criado_em
+        varchar password_hash
+        varchar role "EMPLOYEE ou ADMIN"
+        boolean active
+        timestamptz created_at
     }
-    CAFE {
-        bigint id PK
-        varchar nome
-        varchar descricao
-        numeric preco "10,2 e maior que zero"
-        varchar foto_arquivo
-        boolean ativo
-        timestamptz criado_em
-        timestamptz atualizado_em
+    COFFEES {
+        uuid id PK
+        varchar name
+        varchar description
+        numeric price "10,2 e maior que zero"
+        varchar photo_filename
+        boolean active
+        timestamptz created_at
+        timestamptz updated_at
     }
-    PEDIDO {
-        bigint id PK
-        uuid codigo_acompanhamento UK
-        uuid chave_idempotencia UK
-        date data_referencia "unico com numero_dia"
-        int numero_dia
-        varchar cliente_nome
-        varchar cliente_telefone
+    ORDERS {
+        uuid id PK
+        uuid tracking_code UK
+        uuid idempotency_key UK
+        date order_date "unico com daily_number"
+        int daily_number
+        varchar customer_name
+        varchar customer_phone
         varchar status
         numeric total
-        varchar motivo_cancelamento
-        int versao "controle de concorrencia"
-        timestamptz criado_em
-        timestamptz atualizado_em
+        varchar cancellation_reason
+        int version "controle de concorrencia"
+        timestamptz created_at
+        timestamptz updated_at
     }
-    ITEM_PEDIDO {
-        bigint id PK
-        bigint pedido_id FK
-        bigint cafe_id FK
-        varchar nome_cafe "copia da compra"
-        numeric preco_unitario "copia da compra"
-        int quantidade
+    ORDER_ITEMS {
+        uuid id PK
+        uuid order_id FK
+        uuid coffee_id FK
+        varchar coffee_name "copia da compra"
+        numeric unit_price "copia da compra"
+        int quantity
     }
-    HISTORICO_STATUS {
-        bigint id PK
-        bigint pedido_id FK
-        bigint usuario_id FK "nulo na criacao"
+    ORDER_STATUS_HISTORY {
+        uuid id PK
+        uuid order_id FK
+        uuid user_id FK "nulo na criacao"
         varchar status
-        timestamptz ocorrido_em
+        timestamptz changed_at
     }
-    CONTADOR_DIARIO {
-        date data PK
-        int ultimo_numero
+    DAILY_COUNTERS {
+        date counter_date PK
+        int last_number
     }
 ```
 
-- `CONTADOR_DIARIO` é incrementado na mesma transação que cria o pedido, para que dois pedidos simultâneos não recebam o mesmo número.
-- `versao` impede que dois atendentes alterem o mesmo pedido ao mesmo tempo sem perceber.
+- Todos os ids são UUID, para não revelar a sequência dos registros. A aplicação gera o valor; o `DEFAULT gen_random_uuid()` cobre inserções feitas direto no banco. `daily_counters` usa a data como chave.
+- As tabelas ficam no plural. Isso também evita `order` e `user`, que são palavras reservadas no PostgreSQL.
+- `daily_counters` é incrementada na mesma transação que cria o pedido, para que dois pedidos simultâneos não recebam o mesmo número.
+- `version` impede que dois atendentes alterem o mesmo pedido ao mesmo tempo sem perceber.
+
+### Convenção de idioma
+
+| Em inglês | Em português |
+|---|---|
+| Classes, métodos e variáveis | Textos das telas |
+| Tabelas, colunas e migrations | Mensagens de erro e validação |
+| Rotas e campos JSON da API | Documentação e mensagens de commit |
 
 ## 9. API
 
@@ -205,39 +216,39 @@ erDiagram
 
 | Método | Rota | Uso |
 |---|---|---|
-| GET | `/api/cafes` | Cardápio ativo |
-| POST | `/api/pedidos` | Cria o pedido; exige o cabeçalho `Idempotency-Key` |
-| GET | `/api/pedidos/{codigo}` | Estado atual do pedido |
-| GET | `/api/pedidos/{codigo}/eventos` | Atualizações em tempo real |
+| GET | `/api/coffees` | Cardápio ativo |
+| POST | `/api/orders` | Cria o pedido; exige o cabeçalho `Idempotency-Key` |
+| GET | `/api/orders/{trackingCode}` | Estado atual do pedido |
+| GET | `/api/orders/{trackingCode}/events` | Atualizações em tempo real |
 
 ### Equipe (funcionário ou administrador)
 
 | Método | Rota | Uso |
 |---|---|---|
 | POST | `/api/login` (não exige sessão) e `/api/logout` | Sessão |
-| GET | `/api/equipe/pedidos?situacao=abertos` | Fila |
-| PATCH | `/api/equipe/pedidos/{id}/status` | Avança o status; recebe `versao` |
-| GET | `/api/equipe/pedidos/eventos` | Novos pedidos em tempo real |
+| GET | `/api/staff/orders?open=true` | Fila |
+| PATCH | `/api/staff/orders/{id}/status` | Avança o status; recebe `version` |
+| GET | `/api/staff/orders/events` | Novos pedidos em tempo real |
 
 ### Administrativa (só administrador)
 
 | Método | Rota | Uso |
 |---|---|---|
-| GET, POST | `/api/admin/cafes` | Lista e cadastra |
-| PUT | `/api/admin/cafes/{id}` | Edita |
-| PUT | `/api/admin/cafes/{id}/foto` | Envia a foto |
-| PATCH | `/api/admin/cafes/{id}/ativo` | Ativa ou desativa |
-| POST | `/api/admin/pedidos/{id}/cancelamento` | Cancela com motivo; recebe `versao` |
-| GET, POST | `/api/admin/usuarios` | Lista e cadastra a equipe |
-| PUT | `/api/admin/usuarios/{id}` | Edita, muda o perfil ou desativa |
-| GET | `/api/admin/vendas?de=&ate=` | Histórico e totais |
+| GET, POST | `/api/admin/coffees` | Lista e cadastra |
+| PUT | `/api/admin/coffees/{id}` | Edita |
+| PUT | `/api/admin/coffees/{id}/photo` | Envia a foto |
+| PATCH | `/api/admin/coffees/{id}/active` | Ativa ou desativa |
+| POST | `/api/admin/orders/{id}/cancellation` | Cancela com motivo; recebe `version` |
+| GET, POST | `/api/admin/users` | Lista e cadastra a equipe |
+| PUT | `/api/admin/users/{id}` | Edita, muda o perfil ou desativa |
+| GET | `/api/admin/sales?from=&to=` | Histórico e totais |
 
 Exemplo de criação:
 
 ```json
 {
-  "cliente": { "nome": "Ana", "telefone": "11999990000" },
-  "itens": [{ "cafeId": 1, "quantidade": 2 }]
+  "customer": { "name": "Ana", "phone": "11999990000" },
+  "items": [{ "coffeeId": "8e6eab3d-b69d-46d4-b833-28db150804f7", "quantity": 2 }]
 }
 ```
 
@@ -287,8 +298,8 @@ Antes de contratar, confirme:
 1. **Pedido:** dado um café ativo de R$ 8,00, quando o cliente pede 2 unidades, então o total gravado é R$ 16,00 e ele recebe número e link.
 2. **Café indisponível:** dado um café no carrinho que foi desativado, quando o cliente confirma, então o pedido é recusado e a tela informa qual item saiu.
 3. **Novo pedido:** dado o painel aberto com som ativo, quando chega um pedido, então ele aparece na fila e o som toca, sem recarregar.
-4. **Pedido pronto:** dada a página de acompanhamento aberta, quando o funcionário marca PRONTO, então o cliente vê o alerta com o número do pedido.
-5. **Ordem do status:** dado um pedido RECEBIDO, quando alguém tenta marcá-lo como ENTREGUE, então a API responde `409` e nada muda.
+4. **Pedido pronto:** dada a página de acompanhamento aberta, quando o funcionário marca Pronto, então o cliente vê o alerta com o número do pedido.
+5. **Ordem do status:** dado um pedido recebido, quando alguém tenta marcá-lo como entregue, então a API responde `409` e nada muda.
 6. **Preço histórico:** dado um pedido entregue, quando o preço do café muda, então o valor da venda continua igual.
 7. **Clique duplo:** dadas duas confirmações com a mesma chave, então existe apenas um pedido.
 8. **Privacidade:** dado um código inexistente, quando alguém o consulta, então recebe `404`, sem dados de outros clientes.
@@ -315,7 +326,7 @@ Sugestões aceitas em 24/12/2026 como ponto de partida.
 |---|---|---|
 | 1 | A stack será Spring Boot e Angular? | Sim |
 | 2 | O pagamento será no balcão? | Sim |
-| 3 | Pedidos podem ser cancelados? Só pelo administrador? | Sim, só pelo administrador e antes de PRONTO |
+| 3 | Pedidos podem ser cancelados? Só pelo administrador? | Sim, só pelo administrador e antes de ficar pronto |
 | 4 | A numeração recomeça todo dia? | Sim |
 | 5 | O alerta com a página aberta basta na primeira versão? | Sim |
 | 6 | Haverá um administrador ou vários, com permissões diferentes? | Dois perfis: funcionário e administrador; o primeiro administrador é criado na instalação |
