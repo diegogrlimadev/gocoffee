@@ -1,0 +1,329 @@
+# Gocoffe: requisitos e modelagem
+
+**Versão:** 0.3 (três áreas: cliente, funcionário e administrador) · **Data:** 24/12/2026
+
+Itens marcados com **[proposta]** não estavam no pedido original. Foram aceitos em 24/12/2026 e podem ser revistos.
+
+## 1. Problema e objetivo
+
+Em uma cafeteria com atendimento só no balcão, o cliente enfrenta fila para pedir e não sabe quando o café fica pronto. A equipe anota pedidos à mão, perde a ordem da fila e não tem histórico de vendas.
+
+O Gocoffe permite que o cliente peça pelo celular e seja avisado na hora da retirada. A cafeteria ganha um painel para gerenciar cardápio, fila de pedidos e vendas.
+
+O projeto também é um portfólio full stack, publicado em uma VPS da HostGator.
+
+É também um projeto de aprendizado: o autor escreve o código e usa IA para tirar dúvidas, entender o porquê das decisões e revisar.
+
+## 2. Atores
+
+| Ator | Acesso | O que faz |
+|---|---|---|
+| Cliente | Sem cadastro; informa nome e telefone | Vê o cardápio, pede e acompanha o pedido |
+| Funcionário | Login com e-mail e senha, em tablet ou celular | Vê a fila e muda o status dos pedidos |
+| Administrador | Login com e-mail e senha, pela web | Gerencia cafés, equipe, pedidos e vendas |
+
+### Permissões
+
+| Ação | Cliente | Funcionário | Administrador |
+|---|---|---|---|
+| Fazer e acompanhar o próprio pedido | Sim | Não | Não |
+| Ver a fila e receber alerta de novo pedido | Não | Sim | Sim |
+| Avançar o status do pedido | Não | Sim | Sim |
+| Cancelar pedido | Não | Não | Sim |
+| Cadastrar, editar e desligar cafés | Não | Não | Sim |
+| Consultar vendas | Não | Não | Sim |
+| Gerenciar a equipe | Não | Não | Sim |
+
+O login é um só: depois de entrar, o funcionário vai para a fila e o administrador vai para o painel. A API também confere o perfil em cada chamada; esconder o botão na tela não basta.
+
+## 3. Escopo da primeira versão
+
+**Dentro:** cardápio, carrinho, pedido, acompanhamento em tempo real, alerta de pedido pronto, fila do funcionário, painel administrativo e histórico de vendas.
+
+**Fora:** pagamento online, entrega em domicílio, controle de quantidade em estoque, várias lojas, cupons, WhatsApp/SMS e variações do produto (tamanho, leite, adicionais).
+
+## 4. Requisitos funcionais
+
+### Funcionário e administração
+
+RF01, RF04, RF05 e RF06 valem para funcionário e administrador. Os demais são só do administrador.
+
+| ID | Requisito |
+|---|---|
+| RF01 | Entrar e sair do painel com e-mail e senha |
+| RF02 | Cadastrar e editar café com nome, descrição, preço e foto |
+| RF03 | Ativar ou desativar um café |
+| RF04 | Receber novos pedidos em tempo real, com alerta sonoro |
+| RF05 | Ver os pedidos em aberto, do mais antigo para o mais novo |
+| RF06 | Avançar o status do pedido |
+| RF07 | Consultar o histórico de vendas por período, com quantidade de pedidos e total vendido |
+| RF08 | Cancelar um pedido, informando o motivo **[proposta]** |
+| RF16 | Cadastrar, editar e desativar pessoas da equipe, com perfil de funcionário ou administrador |
+
+### Cliente
+
+| ID | Requisito |
+|---|---|
+| RF09 | Ver os cafés disponíveis, com foto, descrição e preço |
+| RF10 | Adicionar cafés ao carrinho, alterar quantidades e remover itens |
+| RF11 | Informar nome e telefone e confirmar o pedido |
+| RF12 | Receber o número do pedido e um link de acompanhamento |
+| RF13 | Acompanhar o status sem recarregar a página |
+| RF14 | Receber o alerta "Olá! Seu pedido #001 está pronto para retirada." |
+| RF15 | Ver a confirmação de que o pedido foi entregue |
+
+## 5. Fluxo do pedido
+
+```mermaid
+stateDiagram-v2
+    [*] --> RECEBIDO: cliente confirma
+    RECEBIDO --> EM_PREPARACAO: iniciar preparo
+    EM_PREPARACAO --> PRONTO: pedido pronto
+    PRONTO --> ENTREGUE: cliente retirou
+    RECEBIDO --> CANCELADO: cancelar (proposta)
+    EM_PREPARACAO --> CANCELADO: cancelar (proposta)
+    ENTREGUE --> [*]
+    CANCELADO --> [*]
+```
+
+| Mudança | O que o cliente vê |
+|---|---|
+| RECEBIDO | Número do pedido e status |
+| EM_PREPARACAO | Status atualizado |
+| PRONTO | **Alerta com som e mensagem de retirada** |
+| ENTREGUE | Confirmação discreta na tela, sem som |
+
+O pedido original cita notificação tanto em "entregue" quanto em "pronto". Aqui o alerta principal fica em **PRONTO**, quando o cliente ainda precisa agir.
+
+## 6. Regras de negócio
+
+| ID | Regra |
+|---|---|
+| RN01 | Só cafés ativos aparecem no cardápio e podem ser pedidos. A API confere isso de novo na confirmação. |
+| RN02 | O servidor calcula o total. Preços enviados pelo navegador são ignorados. |
+| RN03 | O item do pedido guarda o nome e o preço do momento da compra. Mudanças no cardápio não alteram vendas antigas. |
+| RN04 | O status segue a ordem do fluxo, sem pular etapas nem voltar. |
+| RN05 | O pedido precisa de ao menos um item, com quantidade de 1 a 20 por café **[proposta]**. |
+| RN06 | O número exibido (#001) recomeça a cada dia, no fuso da cafeteria **[proposta]**. |
+| RN07 | O link de acompanhamento usa um código aleatório, nunca o número do pedido. Assim, ninguém vê o pedido de outra pessoa trocando o número. |
+| RN08 | Cafés são desativados, não excluídos, para preservar o histórico. |
+| RN09 | Vendas são contadas só com pedidos ENTREGUES. |
+| RN10 | Reenviar a mesma confirmação (clique duplo ou falha de rede) não cria outro pedido. |
+| RN11 | O pagamento é feito no balcão, na retirada **[proposta]**. |
+| RN12 | Pessoas da equipe são desativadas, não excluídas, para preservar quem alterou cada pedido. |
+
+## 7. Requisitos não funcionais
+
+| ID | Requisito |
+|---|---|
+| RNF01 | Mudanças de status aparecem para o cliente em até 2 segundos, com conexão estável |
+| RNF02 | Se a conexão em tempo real cair, a tela reconecta e busca o estado atual, sem perder pedidos |
+| RNF03 | Cliente: celular. Funcionário: tablet e celular. Administrador: computador |
+| RNF04 | HTTPS, senha com hash, sessão em cookie `HttpOnly` e proteção CSRF |
+| RNF05 | Limite de tentativas no login e na criação de pedidos |
+| RNF06 | Foto em JPEG, PNG ou WebP, com até 5 MB, validada pelo conteúdo e salva com nome gerado |
+| RNF07 | Nome e telefone são dados pessoais (LGPD): visíveis só no painel, fora dos logs e com prazo de retenção definido |
+| RNF08 | Backup diário do banco e das fotos, com restauração testada |
+| RNF09 | Testes automatizados das regras de negócio e do fluxo completo do pedido |
+
+### Limites dos alertas no navegador
+
+- **Som no painel:** navegadores costumam bloquear áudio antes de uma interação. O painel terá um botão "Ativar som" e um aviso visível enquanto ele estiver desligado.
+- **Alerta do cliente:** na primeira versão, funciona com a página de acompanhamento aberta. Com o celular bloqueado ou o navegador em segundo plano, o alerta pode atrasar ou não tocar.
+- **Evolução possível:** Web Push avisa com a página fechada, mas no iPhone exige que o cliente adicione o site à tela de início.
+
+## 8. Modelo de dados
+
+```mermaid
+erDiagram
+    CAFE ||--o{ ITEM_PEDIDO : "aparece em"
+    PEDIDO ||--|{ ITEM_PEDIDO : contem
+    PEDIDO ||--|{ HISTORICO_STATUS : registra
+    USUARIO |o--o{ HISTORICO_STATUS : altera
+
+    USUARIO {
+        bigint id PK
+        varchar nome
+        varchar email UK
+        varchar senha_hash
+        varchar perfil "FUNCIONARIO ou ADMINISTRADOR"
+        boolean ativo
+        timestamptz criado_em
+    }
+    CAFE {
+        bigint id PK
+        varchar nome
+        varchar descricao
+        numeric preco "10,2 e maior que zero"
+        varchar foto_arquivo
+        boolean ativo
+        timestamptz criado_em
+        timestamptz atualizado_em
+    }
+    PEDIDO {
+        bigint id PK
+        uuid codigo_acompanhamento UK
+        uuid chave_idempotencia UK
+        date data_referencia "unico com numero_dia"
+        int numero_dia
+        varchar cliente_nome
+        varchar cliente_telefone
+        varchar status
+        numeric total
+        varchar motivo_cancelamento
+        int versao "controle de concorrencia"
+        timestamptz criado_em
+        timestamptz atualizado_em
+    }
+    ITEM_PEDIDO {
+        bigint id PK
+        bigint pedido_id FK
+        bigint cafe_id FK
+        varchar nome_cafe "copia da compra"
+        numeric preco_unitario "copia da compra"
+        int quantidade
+    }
+    HISTORICO_STATUS {
+        bigint id PK
+        bigint pedido_id FK
+        bigint usuario_id FK "nulo na criacao"
+        varchar status
+        timestamptz ocorrido_em
+    }
+    CONTADOR_DIARIO {
+        date data PK
+        int ultimo_numero
+    }
+```
+
+- `CONTADOR_DIARIO` é incrementado na mesma transação que cria o pedido, para que dois pedidos simultâneos não recebam o mesmo número.
+- `versao` impede que dois atendentes alterem o mesmo pedido ao mesmo tempo sem perceber.
+
+## 9. API
+
+### Pública
+
+| Método | Rota | Uso |
+|---|---|---|
+| GET | `/api/cafes` | Cardápio ativo |
+| POST | `/api/pedidos` | Cria o pedido; exige o cabeçalho `Idempotency-Key` |
+| GET | `/api/pedidos/{codigo}` | Estado atual do pedido |
+| GET | `/api/pedidos/{codigo}/eventos` | Atualizações em tempo real |
+
+### Equipe (funcionário ou administrador)
+
+| Método | Rota | Uso |
+|---|---|---|
+| POST | `/api/login` (não exige sessão) e `/api/logout` | Sessão |
+| GET | `/api/equipe/pedidos?situacao=abertos` | Fila |
+| PATCH | `/api/equipe/pedidos/{id}/status` | Avança o status; recebe `versao` |
+| GET | `/api/equipe/pedidos/eventos` | Novos pedidos em tempo real |
+
+### Administrativa (só administrador)
+
+| Método | Rota | Uso |
+|---|---|---|
+| GET, POST | `/api/admin/cafes` | Lista e cadastra |
+| PUT | `/api/admin/cafes/{id}` | Edita |
+| PUT | `/api/admin/cafes/{id}/foto` | Envia a foto |
+| PATCH | `/api/admin/cafes/{id}/ativo` | Ativa ou desativa |
+| POST | `/api/admin/pedidos/{id}/cancelamento` | Cancela com motivo; recebe `versao` |
+| GET, POST | `/api/admin/usuarios` | Lista e cadastra a equipe |
+| PUT | `/api/admin/usuarios/{id}` | Edita, muda o perfil ou desativa |
+| GET | `/api/admin/vendas?de=&ate=` | Histórico e totais |
+
+Exemplo de criação:
+
+```json
+{
+  "cliente": { "nome": "Ana", "telefone": "11999990000" },
+  "itens": [{ "cafeId": 1, "quantidade": 2 }]
+}
+```
+
+Erros: `400` dados inválidos, `401` sem login, `403` sem permissão, `404` não encontrado, `409` café indisponível, transição inválida ou versão desatualizada, `429` excesso de requisições.
+
+## 10. Arquitetura proposta
+
+```mermaid
+flowchart LR
+    C[Celular do cliente] -->|HTTPS| N[Nginx]
+    E[Tablet ou celular do funcionário] -->|HTTPS| N
+    A[Painel web do administrador] -->|HTTPS| N
+    N --> W[Angular: arquivos estáticos]
+    N -->|/api| S[Spring Boot]
+    S --> P[(PostgreSQL)]
+    S --> F[(Volume de fotos)]
+    S -.->|eventos SSE| N
+```
+
+| Camada | Escolha | Motivo |
+|---|---|---|
+| Backend | Java 21 e Spring Boot | Mesma base do seu projeto `java-auth-api` |
+| Banco | PostgreSQL e Flyway | Dados relacionais, transações e migrações versionadas |
+| Frontend | Angular 22, TypeScript e Tailwind CSS 4 | Um só projeto com três áreas (cliente, funcionário e administrador), cada uma carregada sob demanda e gerada como arquivos estáticos |
+| Tempo real | Server-Sent Events (SSE) | Os avisos só vão do servidor para o navegador; é mais simples que WebSocket |
+| Login | Sessão em cookie | O SSE nativo do navegador não envia cabeçalho de token; o cookie resolve isso no mesmo domínio |
+| Publicação | Docker Compose, Nginx e Let's Encrypt | Ambiente reproduzível, com HTTPS |
+
+Cuidados de implementação:
+
+- Emitir o evento só depois que a transação for gravada.
+- Desligar o buffer do Nginx nas rotas de eventos e enviar um sinal periódico para manter a conexão.
+- Rodar uma única instância do backend. Mais de uma exigiria um canal compartilhado de eventos.
+- Não expor a porta do PostgreSQL na internet.
+
+### VPS da HostGator
+
+Antes de contratar, confirme:
+
+- plano **VPS com acesso root**, não hospedagem compartilhada;
+- Ubuntu LTS e permissão para instalar Docker, que a pesquisa não confirmou;
+- pelo menos 2 GB de RAM; 4 GB dão mais folga para Java e PostgreSQL. As imagens devem ser geradas fora da VPS;
+- domínio ou subdomínio apontado para o IP do servidor.
+
+## 11. Critérios de aceitação principais
+
+1. **Pedido:** dado um café ativo de R$ 8,00, quando o cliente pede 2 unidades, então o total gravado é R$ 16,00 e ele recebe número e link.
+2. **Café indisponível:** dado um café no carrinho que foi desativado, quando o cliente confirma, então o pedido é recusado e a tela informa qual item saiu.
+3. **Novo pedido:** dado o painel aberto com som ativo, quando chega um pedido, então ele aparece na fila e o som toca, sem recarregar.
+4. **Pedido pronto:** dada a página de acompanhamento aberta, quando o funcionário marca PRONTO, então o cliente vê o alerta com o número do pedido.
+5. **Ordem do status:** dado um pedido RECEBIDO, quando alguém tenta marcá-lo como ENTREGUE, então a API responde `409` e nada muda.
+6. **Preço histórico:** dado um pedido entregue, quando o preço do café muda, então o valor da venda continua igual.
+7. **Clique duplo:** dadas duas confirmações com a mesma chave, então existe apenas um pedido.
+8. **Privacidade:** dado um código inexistente, quando alguém o consulta, então recebe `404`, sem dados de outros clientes.
+9. **Permissão:** dado um funcionário logado, quando ele tenta mudar um preço ou cancelar um pedido, então a API responde `403` e nada muda.
+
+## 12. Etapas de entrega
+
+| Etapa | Entrega | Pronto quando |
+|---|---|---|
+| 1. Base | Repositório, backend, frontend, banco e testes automáticos no GitHub | O ambiente sobe com um comando |
+| 2. Cardápio | Login com perfis, equipe, cadastro com foto e cardápio público | O café cadastrado aparece para o cliente |
+| 3. Pedido | Carrinho, confirmação e fila do funcionário | Os critérios 1, 2, 7, 8 e 9 passam |
+| 4. Tempo real | Status, alerta sonoro e aviso de pronto | Os critérios 3, 4 e 5 passam |
+| 5. Vendas | Histórico, filtros e totais | O critério 6 passa |
+| 6. Produção | VPS, HTTPS, backup e README com capturas | O fluxo completo funciona no domínio público |
+
+Uma publicação simples já ao fim da etapa 2 reduz o risco de descobrir problemas da VPS só no final.
+
+## 13. Decisões
+
+Sugestões aceitas em 24/12/2026 como ponto de partida.
+
+| # | Pergunta | Decisão |
+|---|---|---|
+| 1 | A stack será Spring Boot e Angular? | Sim |
+| 2 | O pagamento será no balcão? | Sim |
+| 3 | Pedidos podem ser cancelados? Só pelo administrador? | Sim, só pelo administrador e antes de PRONTO |
+| 4 | A numeração recomeça todo dia? | Sim |
+| 5 | O alerta com a página aberta basta na primeira versão? | Sim |
+| 6 | Haverá um administrador ou vários, com permissões diferentes? | Dois perfis: funcionário e administrador; o primeiro administrador é criado na instalação |
+| 7 | Há horário de funcionamento que bloqueie pedidos? | Não na primeira versão |
+| 8 | Por quanto tempo guardar nome e telefone? | 90 dias; depois, anonimizar e manter a venda |
+
+## Fontes
+
+- [Servidores VPS da HostGator](https://www.hostgator.com.br/servidores-vps)
+- [Análise de terceiros sobre os planos VPS da HostGator](https://tudosobrehospedagemdesites.com.br/hostgator/servidor-vps)
+- [WebKit: Web Push no iOS e iPadOS](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados)

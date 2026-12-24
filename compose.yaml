@@ -1,0 +1,38 @@
+name: gocoffe
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${DB_NAME:-gocoffe}
+      POSTGRES_USER: ${DB_USER:-gocoffe}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-gocoffe}
+    ports:
+      # 127.0.0.1: o banco só aceita conexões deste computador
+      - "127.0.0.1:${DB_PORT:-5433}:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Só sobe com: docker compose --profile api up
+  api:
+    profiles: [api]
+    build: ./backend
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-gocoffe}
+      DB_USER: ${DB_USER:-gocoffe}
+      DB_PASSWORD: ${DB_PASSWORD:-gocoffe}
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db_data:
