@@ -14,12 +14,14 @@ public class CoffeeController {
 
     private final CoffeeService coffeeService;
 
-    public CoffeeController(CoffeeService coffeeService){
+    public CoffeeController(CoffeeService coffeeService) {
         this.coffeeService = coffeeService;
     }
 
     @GetMapping
     public List<CoffeeResponse> findMenu() {
-        return  coffeeService.findMenu();
+        return coffeeService.findMenu();
     }
+
+
 }

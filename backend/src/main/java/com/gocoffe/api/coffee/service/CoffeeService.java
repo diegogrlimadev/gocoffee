@@ -1,6 +1,9 @@
 package com.gocoffe.api.coffee.service;
 
+import com.gocoffe.api.coffee.dto.AdminCoffeeResponse;
 import com.gocoffe.api.coffee.dto.CoffeeResponse;
+import com.gocoffe.api.coffee.dto.CreateCoffeeRequest;
+import com.gocoffe.api.coffee.model.Coffee;
 import com.gocoffe.api.coffee.repository.CoffeeRepository;
 import org.springframework.stereotype.Service;
 
@@ -20,5 +23,18 @@ public class CoffeeService {
                 .stream().map(CoffeeResponse::from).toList();
 
         return coffeeActives;
+    }
+
+    public AdminCoffeeResponse create(CreateCoffeeRequest request){
+
+      Coffee entity = new Coffee(
+                request.name(),
+                request.description(),
+                request.price()
+        );
+
+      var savedEntity = this.coffeeRepository.save(entity);
+
+      return AdminCoffeeResponse.from(savedEntity);
     }
 }

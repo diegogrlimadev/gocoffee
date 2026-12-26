@@ -1,0 +1,65 @@
+package com.gocoffe.api.coffee.controller;
+
+import com.gocoffe.api.coffee.dto.AdminCoffeeResponse;
+import com.gocoffe.api.coffee.dto.CreateCoffeeRequest;
+import com.gocoffe.api.coffee.service.CoffeeService;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import tools.jackson.databind.ObjectMapper;
+
+import java.math.BigDecimal;
+import java.util.UUID;
+
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@WebMvcTest(AdminCoffeeController.class)
+public class AdminCoffeeControllerTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    @MockitoBean
+    private CoffeeService coffeeService;
+
+    @Test
+    void shouldReturn201CreatedWhenCoffeeIsValid() throws Exception {
+
+        CreateCoffeeRequest request = new CreateCoffeeRequest(
+                "Expresso",
+                null,
+                new BigDecimal("8.50")
+        );
+
+        UUID id = UUID.randomUUID();
+
+        AdminCoffeeResponse espresso = new AdminCoffeeResponse(
+                id,
+                "Expresso",
+                null,
+                new BigDecimal("8.50"),
+                null,
+                true
+        );
+
+        when(coffeeService.create(request)).thenReturn(espresso);
+
+        mockMvc.perform(post("/api/admin/coffees")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(id.toString()))
+                .andExpect(jsonPath("$.name").value("Expresso"))
+                .andExpect(jsonPath("$.price").value(8.50))
+                .andExpect(jsonPath("$.active").value(true));
+    }
+}
