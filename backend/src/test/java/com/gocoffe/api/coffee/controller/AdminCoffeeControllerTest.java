@@ -12,9 +12,11 @@ import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.ObjectMapper;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.UUID;
 
 import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -79,5 +81,25 @@ public class AdminCoffeeControllerTest {
                 .andExpect(jsonPath("$.errors.price").value("O preço deve ser maior que zero."));
 
         verify(coffeeService, never()).create(any());
+    }
+
+    @Test
+    void shouldReturnInactiveCoffeesInList() throws Exception {
+        AdminCoffeeResponse americano = new AdminCoffeeResponse(
+                UUID.randomUUID(),
+                "Americano",
+                null,
+                new BigDecimal("7.00"),
+                null,
+                false
+        );
+
+        when(coffeeService.findAll()).thenReturn(List.of(americano));
+
+        mockMvc.perform(get("/api/admin/coffees"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].name").value("Americano"))
+                .andExpect(jsonPath("$[0].active").value(false));
     }
 }

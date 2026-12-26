@@ -38,4 +38,19 @@ public class CoffeeRepositoryTest {
         assertEquals("Mocha", activeCoffees.get(1).getName());
     }
 
+    @Test
+    void shouldReturnAllCoffeesOrderedByName() {
+        Coffee mocha = new Coffee("Mocha", "Forte", new BigDecimal("6.00"));
+        Coffee americano = new Coffee("Americano", "Suave", new BigDecimal("7.00"));
+
+        americano.setActive(false);
+
+        coffeeRepository.saveAll(List.of(mocha, americano));
+
+        List<Coffee> coffees = coffeeRepository.findAllByOrderByNameAsc();
+
+        assertEquals(2, coffees.size());
+        assertEquals("Americano", coffees.get(0).getName());
+        assertEquals("Mocha", coffees.get(1).getName());
+    }
 }

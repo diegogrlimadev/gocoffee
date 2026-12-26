@@ -25,16 +25,23 @@ public class CoffeeService {
         return coffeeActives;
     }
 
-    public AdminCoffeeResponse create(CreateCoffeeRequest request){
+    public AdminCoffeeResponse create(CreateCoffeeRequest request) {
 
-      Coffee entity = new Coffee(
+        Coffee entity = new Coffee(
                 request.name(),
                 request.description(),
                 request.price()
         );
 
-      var savedEntity = this.coffeeRepository.save(entity);
+        var savedEntity = this.coffeeRepository.save(entity);
 
-      return AdminCoffeeResponse.from(savedEntity);
+        return AdminCoffeeResponse.from(savedEntity);
+    }
+
+    public List<AdminCoffeeResponse> findAll() {
+        List<AdminCoffeeResponse> coffees = coffeeRepository.findAllByOrderByNameAsc()
+                .stream().map(AdminCoffeeResponse::from).toList();
+
+        return coffees;
     }
 }

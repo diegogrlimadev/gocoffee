@@ -9,4 +9,6 @@ import java.util.UUID;
 public interface CoffeeRepository extends JpaRepository<Coffee, UUID> {
 
     List<Coffee> findByActiveTrueOrderByNameAsc();
+
+    List<Coffee> findAllByOrderByNameAsc();
 }
