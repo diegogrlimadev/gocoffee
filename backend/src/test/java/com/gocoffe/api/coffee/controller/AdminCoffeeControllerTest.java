@@ -1,8 +1,9 @@
 package com.gocoffe.api.coffee.controller;
 
 import com.gocoffe.api.coffee.dto.AdminCoffeeResponse;
-import com.gocoffe.api.coffee.dto.CreateCoffeeRequest;
+import com.gocoffe.api.coffee.dto.CoffeeRequest;
 import com.gocoffe.api.coffee.service.CoffeeService;
+import com.gocoffe.api.common.ResourceNotFoundException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -18,6 +19,7 @@ import java.util.UUID;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -36,7 +38,7 @@ public class AdminCoffeeControllerTest {
     @Test
     void shouldReturn201CreatedWhenCoffeeIsValid() throws Exception {
 
-        CreateCoffeeRequest request = new CreateCoffeeRequest(
+        CoffeeRequest request = new CoffeeRequest(
                 "Expresso",
                 null,
                 new BigDecimal("8.50")
@@ -67,7 +69,7 @@ public class AdminCoffeeControllerTest {
 
     @Test
     void shouldReturn400WhenRequestIsInvalid() throws Exception {
-        CreateCoffeeRequest request = new CreateCoffeeRequest(
+        CoffeeRequest request = new CoffeeRequest(
                 null,
                 null,
                 new BigDecimal("-8.50")
@@ -101,5 +103,53 @@ public class AdminCoffeeControllerTest {
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].name").value("Americano"))
                 .andExpect(jsonPath("$[0].active").value(false));
+    }
+
+    @Test
+    void shouldUpdateCoffee() throws Exception {
+        UUID id = UUID.randomUUID();
+        CoffeeRequest request = new CoffeeRequest(
+                "Latte Grande",
+                "Cremoso",
+                new BigDecimal("14.00")
+        );
+        AdminCoffeeResponse latte = new AdminCoffeeResponse(
+                id,
+                "Latte Grande",
+                "Cremoso",
+                new BigDecimal("14.00"),
+                null,
+                true
+        );
+
+        when(coffeeService.update(id, request)).thenReturn(latte);
+
+        mockMvc.perform(put("/api/admin/coffees/{id}", id)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(id.toString()))
+                .andExpect(jsonPath("$.name").value("Latte Grande"))
+                .andExpect(jsonPath("$.description").value("Cremoso"))
+                .andExpect(jsonPath("$.price").value(14.00));
+    }
+
+    @Test
+    void shouldReturn404WhenCoffeeDoesNotExist() throws Exception {
+        UUID id = UUID.randomUUID();
+        CoffeeRequest request = new CoffeeRequest(
+                "Latte Grande",
+                "Cremoso",
+                new BigDecimal("14.00")
+        );
+
+        when(coffeeService.update(id, request))
+                .thenThrow(new ResourceNotFoundException("Café não encontrado."));
+
+        mockMvc.perform(put("/api/admin/coffees/{id}", id)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Café não encontrado."));
     }
 }

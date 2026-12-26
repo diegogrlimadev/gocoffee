@@ -1,13 +1,14 @@
 package com.gocoffe.api.coffee.controller;
 
 import com.gocoffe.api.coffee.dto.AdminCoffeeResponse;
-import com.gocoffe.api.coffee.dto.CreateCoffeeRequest;
+import com.gocoffe.api.coffee.dto.CoffeeRequest;
 import com.gocoffe.api.coffee.service.CoffeeService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/admin/coffees")
@@ -21,12 +22,18 @@ public class AdminCoffeeController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public AdminCoffeeResponse create(@Valid @RequestBody CreateCoffeeRequest request) {
+    public AdminCoffeeResponse create(@Valid @RequestBody CoffeeRequest request) {
         return coffeeService.create(request);
     }
 
     @GetMapping
     public List<AdminCoffeeResponse> findAll() {
         return coffeeService.findAll();
+    }
+
+    @PutMapping("/{id}")
+    @ResponseStatus(HttpStatus.OK)
+    public AdminCoffeeResponse update(@PathVariable UUID id, @Valid @RequestBody CoffeeRequest request) {
+        return coffeeService.update(id, request);
     }
 }
