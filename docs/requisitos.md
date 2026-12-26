@@ -318,6 +318,33 @@ Antes de contratar, confirme:
 
 Uma publicação simples já ao fim da etapa 2 reduz o risco de descobrir problemas da VPS só no final.
 
+### Bônus: virtual threads
+
+Estudo prático, feito depois da etapa 4, quando pedidos e eventos em tempo real já existirem. Não bloqueia nenhuma entrega.
+
+**Onde usar:** tarefas que passam a maior parte do tempo esperando banco ou rede.
+
+| Parte | Uso |
+|---|---|
+| Requisições HTTP, como a confirmação de pedidos | Uma virtual thread por requisição, com `spring.threads.virtual.enabled=true` |
+| Envio dos eventos SSE | Uma virtual thread por envio, para que um celular com internet lenta não atrase os outros |
+
+**O que elas não resolvem:**
+
+- Não aceleram um pedido isolado nem cálculos; permitem atender mais esperas ao mesmo tempo.
+- O limite passa a ser o pool de conexões do banco.
+- Não evitam conflitos entre pedidos simultâneos. Numeração, clique duplo e mudança de status continuam protegidos por transação e pelas restrições do banco.
+
+**Passos:**
+
+1. Testar pedidos simultâneos: 50 confirmações ao mesmo tempo geram 50 números diferentes.
+2. Medir com threads comuns: tempo de resposta, pedidos por segundo e erros.
+3. Ativar as virtual threads e repetir a mesma medição.
+4. Enviar os eventos SSE em virtual threads, depois que a transação for gravada e sem inverter a ordem dos eventos de um mesmo pedido.
+5. Avaliar a troca do Java 21 pelo 25: o Spring Boot recomenda Java 24 ou mais recente para virtual threads.
+
+**Pronto quando:** o teste de pedidos simultâneos passa nos dois modos e o README mostra a comparação, mesmo que o ganho seja pequeno.
+
 ## 13. Decisões
 
 Sugestões aceitas em 24/12/2026 como ponto de partida.
