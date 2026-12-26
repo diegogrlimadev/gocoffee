@@ -14,7 +14,7 @@ import tools.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
 import java.util.UUID;
 
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -61,5 +61,23 @@ public class AdminCoffeeControllerTest {
                 .andExpect(jsonPath("$.name").value("Expresso"))
                 .andExpect(jsonPath("$.price").value(8.50))
                 .andExpect(jsonPath("$.active").value(true));
+    }
+
+    @Test
+    void shouldReturn400WhenRequestIsInvalid() throws Exception {
+        CreateCoffeeRequest request = new CreateCoffeeRequest(
+                null,
+                null,
+                new BigDecimal("-8.50")
+        );
+
+        mockMvc.perform(post("/api/admin/coffees")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.name").value("O nome é obrigatório."))
+                .andExpect(jsonPath("$.errors.price").value("O preço deve ser maior que zero."));
+
+        verify(coffeeService, never()).create(any());
     }
 }
