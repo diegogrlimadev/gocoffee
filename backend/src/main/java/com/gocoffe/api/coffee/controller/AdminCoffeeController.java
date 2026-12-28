@@ -7,7 +7,9 @@ import com.gocoffe.api.coffee.service.CoffeeService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.util.List;
 import java.util.UUID;
 
@@ -41,5 +43,12 @@ public class AdminCoffeeController {
     @PatchMapping("/{id}/active")
     public AdminCoffeeResponse updateActive(@PathVariable UUID id, @Valid @RequestBody CoffeeActiveRequest request) {
         return coffeeService.updateActive(id, request.active());
+    }
+
+    @PutMapping("/{id}/photo")
+    public AdminCoffeeResponse updatePhoto(
+            @PathVariable UUID id,
+            @RequestParam("photo") MultipartFile photo) throws IOException {
+        return this.coffeeService.updatePhoto(id, photo.getBytes());
     }
 }

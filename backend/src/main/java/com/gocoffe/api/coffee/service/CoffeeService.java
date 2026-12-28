@@ -4,6 +4,7 @@ import com.gocoffe.api.coffee.dto.AdminCoffeeResponse;
 import com.gocoffe.api.coffee.dto.CoffeeRequest;
 import com.gocoffe.api.coffee.dto.CoffeeResponse;
 import com.gocoffe.api.coffee.model.Coffee;
+import com.gocoffe.api.coffee.model.PhotoType;
 import com.gocoffe.api.coffee.repository.CoffeeRepository;
 import com.gocoffe.api.common.ResourceNotFoundException;
 import org.springframework.stereotype.Service;
@@ -14,9 +15,11 @@ import java.util.UUID;
 @Service
 public class CoffeeService {
     private final CoffeeRepository coffeeRepository;
+    private final PhotoStorage photoStorage;
 
-    public CoffeeService(CoffeeRepository coffeeRepository) {
+    public CoffeeService(CoffeeRepository coffeeRepository, PhotoStorage photoStorage) {
         this.coffeeRepository = coffeeRepository;
+        this.photoStorage = photoStorage;
     }
 
     public List<CoffeeResponse> findMenu() {
@@ -66,6 +69,24 @@ public class CoffeeService {
         coffee.setActive(active);
 
         var updatedCoffee = this.coffeeRepository.save(coffee);
+
+        return AdminCoffeeResponse.from(updatedCoffee);
+    }
+
+    public AdminCoffeeResponse updatePhoto(UUID id, byte[] content) {
+        Coffee coffee = findCoffee(id);
+
+        PhotoType photoType = PhotoType.detect(content);
+
+        String oldFilename = coffee.getPhotoFilename();
+        String newFilename = this.photoStorage.save(content, photoType.getExtension());
+
+        coffee.setPhotoFilename(newFilename);
+
+        var updatedCoffee = this.coffeeRepository.save(coffee);
+
+        // Por último: se o banco falhar antes, o café continua com a foto antiga.
+        this.photoStorage.delete(oldFilename);
 
         return AdminCoffeeResponse.from(updatedCoffee);
     }

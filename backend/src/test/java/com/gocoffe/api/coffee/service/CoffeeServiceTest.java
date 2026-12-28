@@ -4,9 +4,11 @@ import com.gocoffe.api.coffee.dto.AdminCoffeeResponse;
 import com.gocoffe.api.coffee.dto.CoffeeRequest;
 import com.gocoffe.api.coffee.model.Coffee;
 import com.gocoffe.api.coffee.repository.CoffeeRepository;
+import com.gocoffe.api.common.InvalidPhotoException;
 import com.gocoffe.api.common.ResourceNotFoundException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -20,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -27,8 +30,13 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class CoffeeServiceTest {
 
+    private static final byte[] JPEG = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 1};
+
     @Mock
     private CoffeeRepository coffeeRepository;
+
+    @Mock
+    private PhotoStorage photoStorage;
 
     @InjectMocks
     private CoffeeService coffeeService;
@@ -100,5 +108,77 @@ class CoffeeServiceTest {
         assertThrows(ResourceNotFoundException.class, () -> coffeeService.updateActive(id, false));
 
         verify(coffeeRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldSavePhotoAndStoreFilename() {
+        UUID id = UUID.randomUUID();
+        Coffee coffee = new Coffee("Latte", "Cremoso", new BigDecimal("11.50"));
+
+        when(coffeeRepository.findById(id)).thenReturn(Optional.of(coffee));
+        when(photoStorage.save(JPEG, "jpg")).thenReturn("new-photo.jpg");
+        when(coffeeRepository.save(coffee)).thenReturn(coffee);
+
+        AdminCoffeeResponse response = coffeeService.updatePhoto(id, JPEG);
+
+        assertEquals("new-photo.jpg", response.photoFilename());
+        verify(coffeeRepository).save(coffee);
+    }
+
+    @Test
+    void shouldNotSavePhotoWhenContentIsInvalid() {
+        UUID id = UUID.randomUUID();
+        Coffee coffee = new Coffee("Latte", "Cremoso", new BigDecimal("11.50"));
+
+        when(coffeeRepository.findById(id)).thenReturn(Optional.of(coffee));
+
+        assertThrows(InvalidPhotoException.class, () -> coffeeService.updatePhoto(id, new byte[]{1, 2, 3}));
+
+        verify(photoStorage, never()).save(any(), any());
+        verify(coffeeRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldNotSavePhotoWhenCoffeeDoesNotExist() {
+        UUID id = UUID.randomUUID();
+
+        when(coffeeRepository.findById(id)).thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class, () -> coffeeService.updatePhoto(id, JPEG));
+
+        verify(photoStorage, never()).save(any(), any());
+    }
+
+    @Test
+    void shouldDeleteOldPhotoOnlyAfterSavingCoffee() {
+        UUID id = UUID.randomUUID();
+        Coffee coffee = new Coffee("Latte", "Cremoso", new BigDecimal("11.50"));
+        coffee.setPhotoFilename("old-photo.jpg");
+
+        when(coffeeRepository.findById(id)).thenReturn(Optional.of(coffee));
+        when(photoStorage.save(JPEG, "jpg")).thenReturn("new-photo.jpg");
+        when(coffeeRepository.save(coffee)).thenReturn(coffee);
+
+        coffeeService.updatePhoto(id, JPEG);
+
+        InOrder order = inOrder(photoStorage, coffeeRepository);
+        order.verify(photoStorage).save(JPEG, "jpg");
+        order.verify(coffeeRepository).save(coffee);
+        order.verify(photoStorage).delete("old-photo.jpg");
+    }
+
+    @Test
+    void shouldKeepOldPhotoWhenDatabaseFails() {
+        UUID id = UUID.randomUUID();
+        Coffee coffee = new Coffee("Latte", "Cremoso", new BigDecimal("11.50"));
+        coffee.setPhotoFilename("old-photo.jpg");
+
+        when(coffeeRepository.findById(id)).thenReturn(Optional.of(coffee));
+        when(photoStorage.save(JPEG, "jpg")).thenReturn("new-photo.jpg");
+        when(coffeeRepository.save(coffee)).thenThrow(new IllegalStateException("Banco fora do ar"));
+
+        assertThrows(IllegalStateException.class, () -> coffeeService.updatePhoto(id, JPEG));
+
+        verify(photoStorage, never()).delete("old-photo.jpg");
     }
 }

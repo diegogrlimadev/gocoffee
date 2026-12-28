@@ -3,13 +3,17 @@ package com.gocoffe.api.coffee.controller;
 import com.gocoffe.api.coffee.dto.AdminCoffeeResponse;
 import com.gocoffe.api.coffee.dto.CoffeeRequest;
 import com.gocoffe.api.coffee.service.CoffeeService;
+import com.gocoffe.api.common.InvalidPhotoException;
 import com.gocoffe.api.common.ResourceNotFoundException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import tools.jackson.databind.ObjectMapper;
 
 import java.math.BigDecimal;
@@ -18,6 +22,7 @@ import java.util.UUID;
 
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -199,5 +204,64 @@ public class AdminCoffeeControllerTest {
                         .content("{\"active\": false}"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.detail").value("Café não encontrado."));
+    }
+
+    @Test
+    void shouldUpdatePhoto() throws Exception {
+        UUID id = UUID.randomUUID();
+        byte[] content = {1, 2, 3};
+        AdminCoffeeResponse latte = new AdminCoffeeResponse(
+                id,
+                "Latte",
+                "Cremoso",
+                new BigDecimal("11.50"),
+                "new-photo.jpg",
+                true
+        );
+
+        when(coffeeService.updatePhoto(id, content)).thenReturn(latte);
+
+        mockMvc.perform(multipart(HttpMethod.PUT, "/api/admin/coffees/{id}/photo", id)
+                        .file(new MockMultipartFile("photo", content)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(id.toString()))
+                .andExpect(jsonPath("$.photoFilename").value("new-photo.jpg"));
+    }
+
+    @Test
+    void shouldReturn400WhenPhotoIsInvalid() throws Exception {
+        UUID id = UUID.randomUUID();
+        byte[] content = {1, 2, 3};
+
+        when(coffeeService.updatePhoto(id, content))
+                .thenThrow(new InvalidPhotoException("A foto deve ser JPEG, PNG ou WebP."));
+
+        mockMvc.perform(multipart(HttpMethod.PUT, "/api/admin/coffees/{id}/photo", id)
+                        .file(new MockMultipartFile("photo", content)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("A foto deve ser JPEG, PNG ou WebP."));
+    }
+
+    @Test
+    void shouldReturn400WhenPhotoIsMissing() throws Exception {
+        mockMvc.perform(multipart(HttpMethod.PUT, "/api/admin/coffees/{id}/photo", UUID.randomUUID()))
+                .andExpect(status().isBadRequest());
+
+        verify(coffeeService, never()).updatePhoto(any(), any());
+    }
+
+    @Test
+    void shouldReturn413WhenPhotoIsTooLarge() throws Exception {
+        UUID id = UUID.randomUUID();
+        byte[] content = {1, 2, 3};
+
+        // No servidor, quem lança é o Spring, antes do controller. O MockMvc não aplica o limite.
+        when(coffeeService.updatePhoto(id, content))
+                .thenThrow(new MaxUploadSizeExceededException(5_000_000));
+
+        mockMvc.perform(multipart(HttpMethod.PUT, "/api/admin/coffees/{id}/photo", id)
+                        .file(new MockMultipartFile("photo", content)))
+                .andExpect(status().isContentTooLarge())
+                .andExpect(jsonPath("$.detail").value("A foto deve ter no máximo 5 MB."));
     }
 }

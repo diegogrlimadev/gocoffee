@@ -12,6 +12,8 @@ RUN ./mvnw -B package -DskipTests
 FROM eclipse-temurin:21-jre
 WORKDIR /app
 RUN useradd --system gocoffe
+# O usuário gocoffe precisa ser dono da pasta para gravar as fotos
+RUN mkdir -p /app/uploads/photos && chown -R gocoffe /app/uploads
 USER gocoffe
 COPY --from=build /app/target/gocoffe-api-*.jar app.jar
 EXPOSE 8080
