@@ -126,6 +126,7 @@ O pedido original cita notificação tanto em "entregue" quanto em "pronto". Aqu
 | RNF07 | Nome e telefone são dados pessoais (LGPD): visíveis só no painel, fora dos logs e com prazo de retenção definido |
 | RNF08 | Backup diário do banco e das fotos, com restauração testada |
 | RNF09 | Testes automatizados das regras de negócio e do fluxo completo do pedido |
+| RNF10 | Listas que crescem sem limite são paginadas no servidor (ver a seção 9) |
 
 ### Limites dos alertas no navegador
 
@@ -217,6 +218,7 @@ erDiagram
 | Método | Rota | Uso |
 |---|---|---|
 | GET | `/api/coffees` | Cardápio ativo |
+| GET | `/api/photos/{photoFilename}` | Foto do café, com cache de um ano |
 | POST | `/api/orders` | Cria o pedido; exige o cabeçalho `Idempotency-Key` |
 | GET | `/api/orders/{trackingCode}` | Estado atual do pedido |
 | GET | `/api/orders/{trackingCode}/events` | Atualizações em tempo real |
@@ -241,7 +243,7 @@ erDiagram
 | POST | `/api/admin/orders/{id}/cancellation` | Cancela com motivo; recebe `version` |
 | GET, POST | `/api/admin/users` | Lista e cadastra a equipe |
 | PUT | `/api/admin/users/{id}` | Edita, muda o perfil ou desativa |
-| GET | `/api/admin/sales?from=&to=` | Histórico e totais |
+| GET | `/api/admin/sales?from=&to=&page=&size=` | Histórico paginado e totais do período |
 
 Exemplo de criação:
 
@@ -253,6 +255,24 @@ Exemplo de criação:
 ```
 
 Erros: `400` dados inválidos, `401` sem login, `403` sem permissão, `404` não encontrado, `409` café indisponível, transição inválida ou versão desatualizada, `429` excesso de requisições.
+
+### Paginação
+
+A regra é paginar o que cresce sem limite. Listas pequenas ou que precisam aparecer inteiras ficam sem paginação.
+
+| Rota | Pagina? | Motivo |
+|---|---|---|
+| `GET /api/admin/sales` | **Sim** | Cresce a cada pedido entregue |
+| `GET /api/coffees` | Não | O cliente vê o cardápio inteiro, que é pequeno |
+| `GET /api/staff/orders?open=true` | Não | Esconder um pedido em outra página faria a equipe esquecê-lo |
+| `GET /api/admin/coffees` e `GET /api/admin/users` | Por enquanto, não | São dezenas de itens; rever se passarem de 100 |
+
+**Como funciona:**
+
+- `page` começa em 0; `size` é 20 por padrão, com máximo de 100 **[proposta]**.
+- A resposta traz `content`, `page`, `size`, `totalElements` e `totalPages`, em um DTO próprio.
+- A ordem é fixa, do mais novo para o mais antigo, com o `id` como desempate. Sem desempate, um item pode se repetir ou sumir entre as páginas.
+- Os totais de vendas consideram **todo o período**, não só a página exibida.
 
 ## 10. Arquitetura proposta
 
@@ -313,7 +333,7 @@ Antes de contratar, confirme:
 | 2. Cardápio | Login com perfis, equipe, cadastro com foto e cardápio público | O café cadastrado aparece para o cliente |
 | 3. Pedido | Carrinho, confirmação e fila do funcionário | Os critérios 1, 2, 7, 8 e 9 passam |
 | 4. Tempo real | Status, alerta sonoro e aviso de pronto | Os critérios 3, 4 e 5 passam |
-| 5. Vendas | Histórico, filtros e totais | O critério 6 passa |
+| 5. Vendas | Histórico paginado, filtros e totais | O critério 6 passa e os totais não mudam ao trocar de página |
 | 6. Produção | VPS, HTTPS, backup e README com capturas | O fluxo completo funciona no domínio público |
 
 Uma publicação simples já ao fim da etapa 2 reduz o risco de descobrir problemas da VPS só no final.
