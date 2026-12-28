@@ -1,6 +1,7 @@
 package com.gocoffe.api.coffee.controller;
 
 import com.gocoffe.api.coffee.dto.AdminCoffeeResponse;
+import com.gocoffe.api.coffee.dto.CoffeeActiveRequest;
 import com.gocoffe.api.coffee.dto.CoffeeRequest;
 import com.gocoffe.api.coffee.service.CoffeeService;
 import jakarta.validation.Valid;
@@ -35,5 +36,10 @@ public class AdminCoffeeController {
     @ResponseStatus(HttpStatus.OK)
     public AdminCoffeeResponse update(@PathVariable UUID id, @Valid @RequestBody CoffeeRequest request) {
         return coffeeService.update(id, request);
+    }
+
+    @PatchMapping("/{id}/active")
+    public AdminCoffeeResponse updateActive(@PathVariable UUID id, @Valid @RequestBody CoffeeActiveRequest request) {
+        return coffeeService.updateActive(id, request.active());
     }
 }

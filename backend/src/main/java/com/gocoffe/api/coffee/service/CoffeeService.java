@@ -48,8 +48,7 @@ public class CoffeeService {
     }
 
     public AdminCoffeeResponse update(UUID id, CoffeeRequest request) {
-        Coffee coffee = coffeeRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Café não encontrado."));
+        Coffee coffee = findCoffee(id);
 
         coffee.setName(request.name());
         coffee.setDescription(request.description());
@@ -61,5 +60,19 @@ public class CoffeeService {
 
     }
 
+    public AdminCoffeeResponse updateActive(UUID id, boolean active) {
+        var coffee = findCoffee(id);
+
+        coffee.setActive(active);
+
+        var updatedCoffee = this.coffeeRepository.save(coffee);
+
+        return AdminCoffeeResponse.from(updatedCoffee);
+    }
+
+    private Coffee findCoffee(UUID id) {
+        return coffeeRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Café não encontrado."));
+    }
 
 }

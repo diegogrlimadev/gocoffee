@@ -18,6 +18,7 @@ import java.util.UUID;
 
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -149,6 +150,53 @@ public class AdminCoffeeControllerTest {
         mockMvc.perform(put("/api/admin/coffees/{id}", id)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Café não encontrado."));
+    }
+
+    @Test
+    void shouldDeactivateCoffee() throws Exception {
+        UUID id = UUID.randomUUID();
+        AdminCoffeeResponse latte = new AdminCoffeeResponse(
+                id,
+                "Latte",
+                "Cremoso",
+                new BigDecimal("11.50"),
+                null,
+                false
+        );
+
+        when(coffeeService.updateActive(id, false)).thenReturn(latte);
+
+        mockMvc.perform(patch("/api/admin/coffees/{id}/active", id)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"active\": false}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(id.toString()))
+                .andExpect(jsonPath("$.active").value(false));
+    }
+
+    @Test
+    void shouldReturn400WhenActiveIsMissing() throws Exception {
+        mockMvc.perform(patch("/api/admin/coffees/{id}/active", UUID.randomUUID())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.active").value("Informe se o café está ativo."));
+
+        verify(coffeeService, never()).updateActive(any(), anyBoolean());
+    }
+
+    @Test
+    void shouldReturn404WhenUpdatingActiveOfMissingCoffee() throws Exception {
+        UUID id = UUID.randomUUID();
+
+        when(coffeeService.updateActive(id, false))
+                .thenThrow(new ResourceNotFoundException("Café não encontrado."));
+
+        mockMvc.perform(patch("/api/admin/coffees/{id}/active", id)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"active\": false}"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.detail").value("Café não encontrado."));
     }
