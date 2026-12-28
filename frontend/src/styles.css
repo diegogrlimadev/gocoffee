@@ -1,15 +1,15 @@
 @import 'tailwindcss';
 
 /* Cores e fontes do guia visual. Cada variável vira uma classe:
-   --color-cereja → bg-cereja, text-cereja, border-cereja... */
+   --color-cherry → bg-cherry, text-cherry, border-cherry... */
 @theme {
-  --color-cereja: #b3122f;
+  --color-cherry: #b3122f;
   --color-crema: #ffc83d;
   --color-espresso: #241313;
-  --color-rosa: #f8d3d8;
-  --color-neutro: #f7f3f3;
-  --color-texto-leve: #6b5552;
+  --color-rose: #f8d3d8;
+  --color-neutral: #f7f3f3;
+  --color-muted: #6b5552;
 
   --font-sans: Figtree, system-ui, sans-serif;
-  --font-titulo: Gabarito, 'Trebuchet MS', sans-serif;
+  --font-heading: Gabarito, 'Trebuchet MS', sans-serif;
 }

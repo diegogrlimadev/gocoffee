@@ -11,3 +11,11 @@ spring:
     hibernate:
       # O Flyway cria as tabelas; o Hibernate só confere se as classes batem com elas.
       ddl-auto: validate
+
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+gocoffe:
+  photos:
+    directory: ${PHOTO_DIR:uploads/photos}
