@@ -1,4 +1,4 @@
-package com.gocoffe.api.coffee.dto;
+package com.gocoffe.api.coffees.dto;
 
 import jakarta.validation.constraints.NotNull;
 

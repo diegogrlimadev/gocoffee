@@ -1,6 +1,6 @@
-package com.gocoffe.api.coffee.repository;
+package com.gocoffe.api.coffees.repository;
 
-import com.gocoffe.api.coffee.model.Coffee;
+import com.gocoffe.api.coffees.model.Coffee;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;

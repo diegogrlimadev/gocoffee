@@ -1,7 +1,7 @@
 package com.gocoffe.api.common;
 
-import com.gocoffe.api.coffee.controller.CoffeeController;
-import com.gocoffe.api.coffee.service.CoffeeService;
+import com.gocoffe.api.coffees.controller.CoffeeController;
+import com.gocoffe.api.coffees.service.CoffeeService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;

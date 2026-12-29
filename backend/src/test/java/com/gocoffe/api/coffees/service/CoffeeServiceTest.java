@@ -1,9 +1,9 @@
-package com.gocoffe.api.coffee.service;
+package com.gocoffe.api.coffees.service;
 
-import com.gocoffe.api.coffee.dto.AdminCoffeeResponse;
-import com.gocoffe.api.coffee.dto.CoffeeRequest;
-import com.gocoffe.api.coffee.model.Coffee;
-import com.gocoffe.api.coffee.repository.CoffeeRepository;
+import com.gocoffe.api.coffees.dto.AdminCoffeeResponse;
+import com.gocoffe.api.coffees.dto.CoffeeRequest;
+import com.gocoffe.api.coffees.model.Coffee;
+import com.gocoffe.api.coffees.repository.CoffeeRepository;
 import com.gocoffe.api.common.InvalidPhotoException;
 import com.gocoffe.api.common.ResourceNotFoundException;
 import org.junit.jupiter.api.Test;

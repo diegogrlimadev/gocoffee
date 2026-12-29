@@ -1,4 +1,4 @@
-package com.gocoffe.api.coffee.model;
+package com.gocoffe.api.coffees.model;
 
 import jakarta.persistence.*;
 import org.hibernate.annotations.CreationTimestamp;

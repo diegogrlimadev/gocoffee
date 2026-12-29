@@ -1,4 +1,4 @@
-package com.gocoffe.api.coffee.service;
+package com.gocoffe.api.coffees.service;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

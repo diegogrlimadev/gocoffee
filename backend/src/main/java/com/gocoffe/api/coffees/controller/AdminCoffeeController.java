@@ -1,9 +1,9 @@
-package com.gocoffe.api.coffee.controller;
+package com.gocoffe.api.coffees.controller;
 
-import com.gocoffe.api.coffee.dto.AdminCoffeeResponse;
-import com.gocoffe.api.coffee.dto.CoffeeActiveRequest;
-import com.gocoffe.api.coffee.dto.CoffeeRequest;
-import com.gocoffe.api.coffee.service.CoffeeService;
+import com.gocoffe.api.coffees.dto.AdminCoffeeResponse;
+import com.gocoffe.api.coffees.dto.CoffeeActiveRequest;
+import com.gocoffe.api.coffees.dto.CoffeeRequest;
+import com.gocoffe.api.coffees.service.CoffeeService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;

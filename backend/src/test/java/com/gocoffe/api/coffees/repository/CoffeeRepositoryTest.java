@@ -1,7 +1,7 @@
-package com.gocoffe.api.coffee.repository;
+package com.gocoffe.api.coffees.repository;
 
 import com.gocoffe.api.TestcontainersConfiguration;
-import com.gocoffe.api.coffee.model.Coffee;
+import com.gocoffe.api.coffees.model.Coffee;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;

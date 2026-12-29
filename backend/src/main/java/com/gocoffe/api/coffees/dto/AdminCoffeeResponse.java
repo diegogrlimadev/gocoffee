@@ -1,6 +1,6 @@
-package com.gocoffe.api.coffee.dto;
+package com.gocoffe.api.coffees.dto;
 
-import com.gocoffe.api.coffee.model.Coffee;
+import com.gocoffe.api.coffees.model.Coffee;
 
 import java.math.BigDecimal;
 import java.util.UUID;

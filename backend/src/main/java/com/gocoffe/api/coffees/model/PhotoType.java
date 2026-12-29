@@ -1,4 +1,4 @@
-package com.gocoffe.api.coffee.model;
+package com.gocoffe.api.coffees.model;
 
 import com.gocoffe.api.common.InvalidPhotoException;
 

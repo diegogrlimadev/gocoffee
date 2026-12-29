@@ -1,11 +1,11 @@
-package com.gocoffe.api.coffee.service;
+package com.gocoffe.api.coffees.service;
 
-import com.gocoffe.api.coffee.dto.AdminCoffeeResponse;
-import com.gocoffe.api.coffee.dto.CoffeeRequest;
-import com.gocoffe.api.coffee.dto.CoffeeResponse;
-import com.gocoffe.api.coffee.model.Coffee;
-import com.gocoffe.api.coffee.model.PhotoType;
-import com.gocoffe.api.coffee.repository.CoffeeRepository;
+import com.gocoffe.api.coffees.dto.AdminCoffeeResponse;
+import com.gocoffe.api.coffees.dto.CoffeeRequest;
+import com.gocoffe.api.coffees.dto.CoffeeResponse;
+import com.gocoffe.api.coffees.model.Coffee;
+import com.gocoffe.api.coffees.model.PhotoType;
+import com.gocoffe.api.coffees.repository.CoffeeRepository;
 import com.gocoffe.api.common.ResourceNotFoundException;
 import org.springframework.stereotype.Service;
 
