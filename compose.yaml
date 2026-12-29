@@ -28,6 +28,9 @@ services:
       DB_NAME: ${DB_NAME:-gocoffe}
       DB_USER: ${DB_USER:-gocoffe}
       DB_PASSWORD: ${DB_PASSWORD:-gocoffe}
+      # Só são usadas enquanto não houver nenhum administrador
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
     ports:
       - "127.0.0.1:8080:8080"
     volumes:

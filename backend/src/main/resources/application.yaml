@@ -1,6 +1,16 @@
+gocoffe:
+  photos:
+    directory: ${PHOTO_DIR:uploads/photos}
+  admin:
+    email: ${ADMIN_EMAIL:}
+    password: ${ADMIN_PASSWORD:}
+
 spring:
   application:
     name: gocoffe-api
+  config:
+    # Lê o .env da raiz do projeto, se existir, rodando pela raiz ou pela pasta backend.
+    import: "optional:file:.env[.properties],optional:file:../.env[.properties]"
   datasource:
     # ${NOME:valor} usa a variável de ambiente, ou o valor padrão se ela não existir.
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5433}/${DB_NAME:gocoffe}
@@ -16,6 +26,3 @@ spring:
     multipart:
       max-file-size: 5MB
       max-request-size: 6MB
-gocoffe:
-  photos:
-    directory: ${PHOTO_DIR:uploads/photos}
