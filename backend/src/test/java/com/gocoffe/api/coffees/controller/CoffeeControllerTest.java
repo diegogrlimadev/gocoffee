@@ -2,9 +2,11 @@ package com.gocoffe.api.coffees.controller;
 
 import com.gocoffe.api.coffees.dto.CoffeeResponse;
 import com.gocoffe.api.coffees.service.CoffeeService;
+import com.gocoffe.api.security.SecurityConfig;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -19,6 +21,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(CoffeeController.class)
+@Import(SecurityConfig.class)
 public class CoffeeControllerTest {
 
     @Autowired

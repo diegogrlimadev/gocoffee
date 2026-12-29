@@ -5,12 +5,15 @@ import com.gocoffe.api.coffees.dto.CoffeeRequest;
 import com.gocoffe.api.coffees.service.CoffeeService;
 import com.gocoffe.api.common.InvalidPhotoException;
 import com.gocoffe.api.common.ResourceNotFoundException;
+import com.gocoffe.api.security.SecurityConfig;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
@@ -21,6 +24,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.mockito.Mockito.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -30,6 +34,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(AdminCoffeeController.class)
+@Import(SecurityConfig.class)
+@WithMockUser(roles = "ADMIN")
 public class AdminCoffeeControllerTest {
 
     @Autowired
@@ -63,7 +69,7 @@ public class AdminCoffeeControllerTest {
 
         when(coffeeService.create(request)).thenReturn(espresso);
 
-        mockMvc.perform(post("/api/admin/coffees")
+        mockMvc.perform(post("/api/admin/coffees").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
@@ -81,7 +87,7 @@ public class AdminCoffeeControllerTest {
                 new BigDecimal("-8.50")
         );
 
-        mockMvc.perform(post("/api/admin/coffees")
+        mockMvc.perform(post("/api/admin/coffees").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest())
@@ -130,7 +136,7 @@ public class AdminCoffeeControllerTest {
 
         when(coffeeService.update(id, request)).thenReturn(latte);
 
-        mockMvc.perform(put("/api/admin/coffees/{id}", id)
+        mockMvc.perform(put("/api/admin/coffees/{id}", id).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
@@ -152,7 +158,7 @@ public class AdminCoffeeControllerTest {
         when(coffeeService.update(id, request))
                 .thenThrow(new ResourceNotFoundException("Café não encontrado."));
 
-        mockMvc.perform(put("/api/admin/coffees/{id}", id)
+        mockMvc.perform(put("/api/admin/coffees/{id}", id).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isNotFound())
@@ -173,7 +179,7 @@ public class AdminCoffeeControllerTest {
 
         when(coffeeService.updateActive(id, false)).thenReturn(latte);
 
-        mockMvc.perform(patch("/api/admin/coffees/{id}/active", id)
+        mockMvc.perform(patch("/api/admin/coffees/{id}/active", id).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"active\": false}"))
                 .andExpect(status().isOk())
@@ -183,7 +189,7 @@ public class AdminCoffeeControllerTest {
 
     @Test
     void shouldReturn400WhenActiveIsMissing() throws Exception {
-        mockMvc.perform(patch("/api/admin/coffees/{id}/active", UUID.randomUUID())
+        mockMvc.perform(patch("/api/admin/coffees/{id}/active", UUID.randomUUID()).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))
                 .andExpect(status().isBadRequest())
@@ -199,7 +205,7 @@ public class AdminCoffeeControllerTest {
         when(coffeeService.updateActive(id, false))
                 .thenThrow(new ResourceNotFoundException("Café não encontrado."));
 
-        mockMvc.perform(patch("/api/admin/coffees/{id}/active", id)
+        mockMvc.perform(patch("/api/admin/coffees/{id}/active", id).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"active\": false}"))
                 .andExpect(status().isNotFound())
@@ -221,7 +227,7 @@ public class AdminCoffeeControllerTest {
 
         when(coffeeService.updatePhoto(id, content)).thenReturn(latte);
 
-        mockMvc.perform(multipart(HttpMethod.PUT, "/api/admin/coffees/{id}/photo", id)
+        mockMvc.perform(multipart(HttpMethod.PUT, "/api/admin/coffees/{id}/photo", id).with(csrf())
                         .file(new MockMultipartFile("photo", content)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(id.toString()))
@@ -236,7 +242,7 @@ public class AdminCoffeeControllerTest {
         when(coffeeService.updatePhoto(id, content))
                 .thenThrow(new InvalidPhotoException("A foto deve ser JPEG, PNG ou WebP."));
 
-        mockMvc.perform(multipart(HttpMethod.PUT, "/api/admin/coffees/{id}/photo", id)
+        mockMvc.perform(multipart(HttpMethod.PUT, "/api/admin/coffees/{id}/photo", id).with(csrf())
                         .file(new MockMultipartFile("photo", content)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value("A foto deve ser JPEG, PNG ou WebP."));
@@ -244,7 +250,7 @@ public class AdminCoffeeControllerTest {
 
     @Test
     void shouldReturn400WhenPhotoIsMissing() throws Exception {
-        mockMvc.perform(multipart(HttpMethod.PUT, "/api/admin/coffees/{id}/photo", UUID.randomUUID()))
+        mockMvc.perform(multipart(HttpMethod.PUT, "/api/admin/coffees/{id}/photo", UUID.randomUUID()).with(csrf()))
                 .andExpect(status().isBadRequest());
 
         verify(coffeeService, never()).updatePhoto(any(), any());
@@ -259,7 +265,7 @@ public class AdminCoffeeControllerTest {
         when(coffeeService.updatePhoto(id, content))
                 .thenThrow(new MaxUploadSizeExceededException(5_000_000));
 
-        mockMvc.perform(multipart(HttpMethod.PUT, "/api/admin/coffees/{id}/photo", id)
+        mockMvc.perform(multipart(HttpMethod.PUT, "/api/admin/coffees/{id}/photo", id).with(csrf())
                         .file(new MockMultipartFile("photo", content)))
                 .andExpect(status().isContentTooLarge())
                 .andExpect(jsonPath("$.detail").value("A foto deve ter no máximo 5 MB."));
