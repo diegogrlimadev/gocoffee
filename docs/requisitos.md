@@ -151,6 +151,7 @@ erDiagram
         varchar role "EMPLOYEE ou ADMIN"
         boolean active
         timestamptz created_at
+        timestamptz updated_at
     }
     COFFEES {
         uuid id PK
