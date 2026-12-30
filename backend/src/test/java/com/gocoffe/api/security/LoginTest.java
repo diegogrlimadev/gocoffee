@@ -90,6 +90,46 @@ class LoginTest {
                 .andExpect(status().isForbidden());
     }
 
+    @Test
+    void shouldReturn429AfterFiveFailuresEvenWithCorrectPassword() throws Exception {
+        String attacker = "192.0.2.10";
+
+        for (int i = 0; i < 5; i++) {
+            loginFrom(attacker, "ana@cafe.com", "senha-errada").andExpect(status().isUnauthorized());
+        }
+
+        loginFrom(attacker, "ana@cafe.com", PASSWORD).andExpect(status().isTooManyRequests());
+        // Quem está em outro endereço continua entrando.
+        loginFrom("192.0.2.11", "ana@cafe.com", PASSWORD).andExpect(status().isNoContent());
+    }
+
+    @Test
+    void shouldBlockUnknownEmailInTheSameWay() throws Exception {
+        for (int i = 0; i < 5; i++) {
+            loginFrom("192.0.2.12", "ninguem@cafe.com", PASSWORD).andExpect(status().isUnauthorized());
+        }
+
+        loginFrom("192.0.2.12", "ninguem@cafe.com", PASSWORD).andExpect(status().isTooManyRequests());
+    }
+
+    @Test
+    void shouldResetFailuresAfterSuccessfulLogin() throws Exception {
+        String address = "192.0.2.13";
+
+        for (int round = 0; round < 2; round++) {
+            for (int i = 0; i < 4; i++) {
+                loginFrom(address, "ana@cafe.com", "senha-errada").andExpect(status().isUnauthorized());
+            }
+            loginFrom(address, "  Ana@Cafe.com ", PASSWORD).andExpect(status().isNoContent());
+        }
+    }
+
+    @Test
+    void shouldReturn401WhenEmailIsMissing() throws Exception {
+        mockMvc.perform(postWithCsrf("/api/login").param("password", PASSWORD))
+                .andExpect(status().isUnauthorized());
+    }
+
     private MockHttpSession sessionAfterLogin(String email) throws Exception {
         return (MockHttpSession) login(email, PASSWORD)
                 .andExpect(status().isNoContent())
@@ -100,6 +140,16 @@ class LoginTest {
         login(email, password)
                 .andExpect(status().isUnauthorized())
                 .andExpect(content().string(""));
+    }
+
+    private ResultActions loginFrom(String address, String email, String password) throws Exception {
+        return mockMvc.perform(postWithCsrf("/api/login")
+                .param("email", email)
+                .param("password", password)
+                .with(request -> {
+                    request.setRemoteAddr(address);
+                    return request;
+                }));
     }
 
     private ResultActions login(String email, String password) throws Exception {
