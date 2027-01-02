@@ -5,6 +5,7 @@ import com.gocoffe.api.coffees.dto.CoffeeRequest;
 import com.gocoffe.api.coffees.service.CoffeeService;
 import com.gocoffe.api.common.InvalidPhotoException;
 import com.gocoffe.api.common.ResourceNotFoundException;
+import com.gocoffe.api.security.CurrentUserDetailsConfiguration;
 import com.gocoffe.api.security.LoginAttemptService;
 import com.gocoffe.api.security.SecurityConfig;
 import org.junit.jupiter.api.Test;
@@ -35,7 +36,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(AdminCoffeeController.class)
-@Import({SecurityConfig.class, LoginAttemptService.class})
+@Import({SecurityConfig.class, LoginAttemptService.class, CurrentUserDetailsConfiguration.class})
 @WithMockUser(roles = "ADMIN")
 public class AdminCoffeeControllerTest {
 

@@ -1,6 +1,7 @@
 package com.gocoffe.api.users.controller;
 
 import com.gocoffe.api.common.ConflictException;
+import com.gocoffe.api.security.CurrentUserDetailsConfiguration;
 import com.gocoffe.api.security.LoginAttemptService;
 import com.gocoffe.api.security.SecurityConfig;
 import com.gocoffe.api.common.ResourceNotFoundException;
@@ -33,7 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(AdminUserController.class)
-@Import({SecurityConfig.class, LoginAttemptService.class})
+@Import({SecurityConfig.class, LoginAttemptService.class, CurrentUserDetailsConfiguration.class})
 @WithMockUser(roles = "ADMIN")
 class AdminUserControllerTest {
 

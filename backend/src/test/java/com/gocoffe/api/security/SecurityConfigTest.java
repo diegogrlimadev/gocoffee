@@ -17,7 +17,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest({CoffeeController.class, AdminCoffeeController.class})
-@Import({SecurityConfig.class, LoginAttemptService.class})
+@Import({SecurityConfig.class, LoginAttemptService.class, CurrentUserDetailsConfiguration.class})
 class SecurityConfigTest {
 
     @Autowired

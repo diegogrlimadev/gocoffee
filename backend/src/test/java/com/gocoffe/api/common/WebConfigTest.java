@@ -2,6 +2,7 @@ package com.gocoffe.api.common;
 
 import com.gocoffe.api.coffees.controller.CoffeeController;
 import com.gocoffe.api.coffees.service.CoffeeService;
+import com.gocoffe.api.security.CurrentUserDetailsConfiguration;
 import com.gocoffe.api.security.LoginAttemptService;
 import com.gocoffe.api.security.SecurityConfig;
 import org.junit.jupiter.api.Test;
@@ -23,7 +24,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(CoffeeController.class)
-@Import({SecurityConfig.class, LoginAttemptService.class})
+@Import({SecurityConfig.class, LoginAttemptService.class, CurrentUserDetailsConfiguration.class})
 class WebConfigTest {
 
     @TempDir
