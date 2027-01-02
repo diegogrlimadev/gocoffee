@@ -29,6 +29,7 @@ public class SecurityConfig {
                 .hasAnyRole("EMPLOYEE", "ADMIN")
                 .requestMatchers("/api/admin/**")
                 .hasRole("ADMIN")
+                .requestMatchers(HttpMethod.GET, "/api/me").authenticated()
                 .anyRequest().denyAll()
         );
 
@@ -45,7 +46,7 @@ public class SecurityConfig {
                     String email = authentication.getName();
                     String ip = request.getRemoteAddr();
 
-                    loginAttemptService.recordSuccess(email,ip);
+                    loginAttemptService.recordSuccess(email, ip);
 
                     response.setStatus(HttpStatus.NO_CONTENT.value());
                 })
@@ -53,7 +54,7 @@ public class SecurityConfig {
                     String email = request.getParameter("email");
                     String ip = request.getRemoteAddr();
                     if (email != null) {
-                        loginAttemptService.recordFailure(email,ip);
+                        loginAttemptService.recordFailure(email, ip);
                     }
 
                     response.setStatus(HttpStatus.UNAUTHORIZED.value());

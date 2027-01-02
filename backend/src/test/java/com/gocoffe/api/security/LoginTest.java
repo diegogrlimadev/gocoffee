@@ -13,6 +13,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -65,6 +66,26 @@ class LoginTest {
         MockHttpSession session = sessionAfterLogin("bia@cafe.com");
 
         mockMvc.perform(get("/api/admin/coffees").session(session)).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void shouldTellWhoIsLoggedIn() throws Exception {
+        mockMvc.perform(get("/api/me").session(sessionAfterLogin("  Ana@Cafe.com ")))
+                .andExpect(status().isOk())
+                .andExpect(content().json("""
+                        {"name": "Ana", "email": "ana@cafe.com", "role": "ADMIN"}
+                        """, JsonCompareMode.STRICT));
+
+        mockMvc.perform(get("/api/me").session(sessionAfterLogin("bia@cafe.com")))
+                .andExpect(status().isOk())
+                .andExpect(content().json("""
+                        {"name": "Bia", "email": "bia@cafe.com", "role": "EMPLOYEE"}
+                        """, JsonCompareMode.STRICT));
+    }
+
+    @Test
+    void shouldReturn401WhenNobodyIsLoggedIn() throws Exception {
+        mockMvc.perform(get("/api/me")).andExpect(status().isUnauthorized());
     }
 
     @Test

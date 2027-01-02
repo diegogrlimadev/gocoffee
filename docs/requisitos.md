@@ -245,6 +245,7 @@ erDiagram
 | Método | Rota | Uso |
 |---|---|---|
 | POST | `/api/login` (não exige sessão) e `/api/logout` | Sessão |
+| GET | `/api/me` | Nome, e-mail e perfil de quem está conectado |
 | GET | `/api/staff/orders?open=true` | Fila |
 | PATCH | `/api/staff/orders/{id}/status` | Avança o status; recebe `version` |
 | GET | `/api/staff/orders/events` | Novos pedidos em tempo real |
@@ -271,7 +272,7 @@ Exemplo de criação:
 }
 ```
 
-Erros: `400` dados inválidos, `401` sem login, `403` sem permissão, `404` não encontrado, `409` café indisponível, transição inválida ou versão desatualizada, `429` excesso de requisições.
+Erros: `400` dados inválidos, `401` sem login, `403` sem permissão, `404` não encontrado, `409` café indisponível, transição inválida, versão desatualizada, e-mail repetido ou último administrador ativo, `429` excesso de requisições.
 
 ### Paginação
 

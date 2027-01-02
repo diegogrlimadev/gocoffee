@@ -3,6 +3,7 @@ package com.gocoffe.api.users.service;
 import com.gocoffe.api.common.ConflictException;
 import com.gocoffe.api.common.ResourceNotFoundException;
 import com.gocoffe.api.users.dto.CreateUserRequest;
+import com.gocoffe.api.users.dto.CurrentUserResponse;
 import com.gocoffe.api.users.dto.UpdateUserRequest;
 import com.gocoffe.api.users.dto.UserResponse;
 import com.gocoffe.api.users.model.Role;
@@ -101,6 +102,13 @@ public class UserService {
             throw new ConflictException(DUPLICATED_EMAIL);
         }
 
+    }
+
+    public CurrentUserResponse findCurrent(String email) {
+        return userRepository.findByEmail(email).map(CurrentUserResponse::from)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Usuário não encontrado"
+                ));
     }
 
 }
