@@ -38,7 +38,7 @@ O login é um só: depois de entrar, o funcionário vai para a fila e o administ
 
 ## 3. Escopo da primeira versão
 
-**Dentro:** cardápio, carrinho, pedido, acompanhamento em tempo real, alerta de pedido pronto, fila do funcionário, painel administrativo e histórico de vendas.
+**Dentro:** cardápio aberto por QR Code, carrinho, pedido, acompanhamento em tempo real, alerta de pedido pronto (também fora do site, com Web Push), fila do funcionário, painel administrativo e histórico de vendas.
 
 **Fora:** pagamento online, entrega em domicílio, controle de quantidade em estoque, várias lojas, cupons, WhatsApp/SMS e variações do produto (tamanho, leite, adicionais).
 
@@ -71,6 +71,7 @@ RF01, RF04, RF05 e RF06 valem para funcionário e administrador. Os demais são 
 | RF13 | Acompanhar o status sem recarregar a página |
 | RF14 | Receber o alerta "Olá! Seu pedido #001 está pronto para retirada." |
 | RF15 | Ver a confirmação de que o pedido foi entregue |
+| RF17 | Permitir notificações e receber o aviso de pedido pronto com o site em segundo plano ou fechado |
 
 ## 5. Fluxo do pedido
 
@@ -131,8 +132,12 @@ O pedido original cita notificação tanto em "entregue" quanto em "pronto". Aqu
 ### Limites dos alertas no navegador
 
 - **Som no painel:** navegadores costumam bloquear áudio antes de uma interação. O painel terá um botão "Ativar som" e um aviso visível enquanto ele estiver desligado.
-- **Alerta do cliente:** na primeira versão, funciona com a página de acompanhamento aberta. Com o celular bloqueado ou o navegador em segundo plano, o alerta pode atrasar ou não tocar.
-- **Evolução possível:** Web Push avisa com a página fechada, mas no iPhone exige que o cliente adicione o site à tela de início.
+- **Site aberto:** o cliente vê o alerta na página de acompanhamento, com som.
+- **Site em segundo plano ou fechado:** o aviso chega por Web Push, se o cliente tiver permitido as notificações. O som segue a configuração do celular.
+- **Android:** o sistema acorda o navegador para mostrar o aviso.
+- **iPhone:** o Web Push só funciona se o cliente adicionar o site à Tela de Início, a partir do iOS 16.4.
+- **Quando pedir a permissão:** só depois da confirmação do pedido, em um botão "Avise-me quando estiver pronto". Quem nega dificilmente volta atrás.
+- **Sem permissão:** o cliente acompanha pela página. Um painel no balcão com os números prontos é uma evolução possível **[proposta]**.
 
 ## 8. Modelo de dados
 
@@ -142,6 +147,7 @@ erDiagram
     ORDERS ||--|{ ORDER_ITEMS : contem
     ORDERS ||--|{ ORDER_STATUS_HISTORY : registra
     USERS |o--o{ ORDER_STATUS_HISTORY : altera
+    ORDERS ||--o{ PUSH_SUBSCRIPTIONS : avisa
 
     USERS {
         uuid id PK
@@ -151,6 +157,7 @@ erDiagram
         varchar role "EMPLOYEE ou ADMIN"
         boolean active
         timestamptz created_at
+        timestamptz updated_at
     }
     COFFEES {
         uuid id PK
@@ -192,6 +199,14 @@ erDiagram
         varchar status
         timestamptz changed_at
     }
+    PUSH_SUBSCRIPTIONS {
+        uuid id PK
+        uuid order_id FK
+        varchar endpoint "endereco de envio do navegador"
+        varchar p256dh "chave do navegador"
+        varchar auth "chave do navegador"
+        timestamptz created_at
+    }
     DAILY_COUNTERS {
         date counter_date PK
         int last_number
@@ -202,6 +217,7 @@ erDiagram
 - As tabelas ficam no plural. Isso também evita `order` e `user`, que são palavras reservadas no PostgreSQL.
 - `daily_counters` é incrementada na mesma transação que cria o pedido, para que dois pedidos simultâneos não recebam o mesmo número.
 - `version` impede que dois atendentes alterem o mesmo pedido ao mesmo tempo sem perceber.
+- `push_subscriptions` guarda só o necessário para enviar o aviso e é apagada quando o pedido é entregue ou cancelado.
 
 ### Convenção de idioma
 
@@ -222,12 +238,14 @@ erDiagram
 | POST | `/api/orders` | Cria o pedido; exige o cabeçalho `Idempotency-Key` |
 | GET | `/api/orders/{trackingCode}` | Estado atual do pedido |
 | GET | `/api/orders/{trackingCode}/events` | Atualizações em tempo real |
+| POST | `/api/orders/{trackingCode}/push-subscriptions` | Registra o navegador para receber o aviso de pedido pronto |
 
 ### Equipe (funcionário ou administrador)
 
 | Método | Rota | Uso |
 |---|---|---|
 | POST | `/api/login` (não exige sessão) e `/api/logout` | Sessão |
+| GET | `/api/me` | Nome, e-mail e perfil de quem está conectado |
 | GET | `/api/staff/orders?open=true` | Fila |
 | PATCH | `/api/staff/orders/{id}/status` | Avança o status; recebe `version` |
 | GET | `/api/staff/orders/events` | Novos pedidos em tempo real |
@@ -254,7 +272,7 @@ Exemplo de criação:
 }
 ```
 
-Erros: `400` dados inválidos, `401` sem login, `403` sem permissão, `404` não encontrado, `409` café indisponível, transição inválida ou versão desatualizada, `429` excesso de requisições.
+Erros: `400` dados inválidos, `401` sem login, `403` sem permissão, `404` não encontrado, `409` café indisponível, transição inválida, versão desatualizada, e-mail repetido ou último administrador ativo, `429` excesso de requisições.
 
 ### Paginação
 
@@ -324,6 +342,7 @@ Antes de contratar, confirme:
 7. **Clique duplo:** dadas duas confirmações com a mesma chave, então existe apenas um pedido.
 8. **Privacidade:** dado um código inexistente, quando alguém o consulta, então recebe `404`, sem dados de outros clientes.
 9. **Permissão:** dado um funcionário logado, quando ele tenta mudar um preço ou cancelar um pedido, então a API responde `403` e nada muda.
+10. **Aviso fora do site:** dado um cliente que permitiu as notificações e saiu do site, quando o funcionário marca Pronto, então o celular mostra o aviso com o número do pedido.
 
 ## 12. Etapas de entrega
 
@@ -332,11 +351,18 @@ Antes de contratar, confirme:
 | 1. Base | Repositório, backend, frontend, banco e testes automáticos no GitHub | O ambiente sobe com um comando |
 | 2. Cardápio | Login com perfis, equipe, cadastro com foto e cardápio público | O café cadastrado aparece para o cliente |
 | 3. Pedido | Carrinho, confirmação e fila do funcionário | Os critérios 1, 2, 7, 8 e 9 passam |
-| 4. Tempo real | Status, alerta sonoro e aviso de pronto | Os critérios 3, 4 e 5 passam |
+| 4. Tempo real | Status, alerta sonoro, aviso de pronto e Web Push | Os critérios 3, 4, 5 e 10 passam |
 | 5. Vendas | Histórico paginado, filtros e totais | O critério 6 passa e os totais não mudam ao trocar de página |
 | 6. Produção | VPS, HTTPS, backup e README com capturas | O fluxo completo funciona no domínio público |
 
 Uma publicação simples já ao fim da etapa 2 reduz o risco de descobrir problemas da VPS só no final.
+
+### Depois da primeira versão
+
+1. **Promoções e fidelidade, ainda na web:** combos, "compre 1, leve 2" e desconto para quem ativar os avisos. Dão ao cliente um motivo para voltar.
+2. **Aplicativo do cliente em Kotlin:** Kotlin Multiplatform com Compose Multiplatform, para Android e iPhone, usando a mesma API. As telas do protótipo servem de guia, mas o código em Angular não é reaproveitado.
+
+O aplicativo vem por último porque pouca gente instala um só para pedir um café; ele faz sentido para o cliente frequente. Também tem custo de publicação nas lojas, e a versão para iPhone exige um Mac.
 
 ### Bônus: virtual threads
 
@@ -375,13 +401,16 @@ Sugestões aceitas em 24/12/2026 como ponto de partida.
 | 2 | O pagamento será no balcão? | Sim |
 | 3 | Pedidos podem ser cancelados? Só pelo administrador? | Sim, só pelo administrador e antes de ficar pronto |
 | 4 | A numeração recomeça todo dia? | Sim |
-| 5 | O alerta com a página aberta basta na primeira versão? | Sim |
+| 5 | O alerta com a página aberta basta na primeira versão? | Não. Revisto em 29/12/2026: a primeira versão inclui Web Push |
 | 6 | Haverá um administrador ou vários, com permissões diferentes? | Dois perfis: funcionário e administrador; o primeiro administrador é criado na instalação |
 | 7 | Há horário de funcionamento que bloqueie pedidos? | Não na primeira versão |
 | 8 | Por quanto tempo guardar nome e telefone? | 90 dias; depois, anonimizar e manter a venda |
+| 9 | O cliente usa a web ou um aplicativo? | Web na primeira versão; aplicativo em Kotlin depois das promoções (29/12/2026) |
 
 ## Fontes
 
 - [Servidores VPS da HostGator](https://www.hostgator.com.br/servidores-vps)
 - [Análise de terceiros sobre os planos VPS da HostGator](https://tudosobrehospedagemdesites.com.br/hostgator/servidor-vps)
 - [WebKit: Web Push no iOS e iPadOS](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados)
+- [web.dev: perguntas frequentes sobre notificações push](https://web.dev/articles/push-notifications-faq)
+- [JetBrains: plataformas do Kotlin Multiplatform](https://github.com/JetBrains/kotlin-multiplatform-dev-docs/blob/master/topics/overview/supported-platforms.md)

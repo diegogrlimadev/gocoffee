@@ -1,11 +1,15 @@
 package com.gocoffe.api.common;
 
-import com.gocoffe.api.coffee.controller.CoffeeController;
-import com.gocoffe.api.coffee.service.CoffeeService;
+import com.gocoffe.api.coffees.controller.CoffeeController;
+import com.gocoffe.api.coffees.service.CoffeeService;
+import com.gocoffe.api.security.CurrentUserDetailsConfiguration;
+import com.gocoffe.api.security.LoginAttemptService;
+import com.gocoffe.api.security.SecurityConfig;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -20,6 +24,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(CoffeeController.class)
+@Import({SecurityConfig.class, LoginAttemptService.class, CurrentUserDetailsConfiguration.class})
 class WebConfigTest {
 
     @TempDir
@@ -60,7 +65,8 @@ class WebConfigTest {
     void shouldNotServeFilesOutsidePhotosDirectory() throws Exception {
         Files.writeString(tempDir.resolve("secret.txt"), "segredo");
 
+        // O Spring Security recusa endereços com ".." antes de chegar à pasta.
         mockMvc.perform(get("/api/photos/../secret.txt"))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isBadRequest());
     }
 }
